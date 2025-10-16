@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>8 Team Tournament</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: radial-gradient(circle at top, #0a0a0a, #000);
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      text-align: center;
+      padding: 0.75rem 1rem;
+    }
+
+    th {
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    td {
+      font-size: 0.95rem;
+    }
+
+    /* Fixture Grid Layout */
+    .fixture-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 2rem;
+      margin-top: 2rem;
+      width: 100%;
+      max-width: 1200px;
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+
+    /* Fixture Card */
+    .fixture-card {
+      background: #121212;
+      border-radius: 1.25rem;
+      padding: 1.75rem;
+      box-shadow: 0 0 15px rgba(255, 215, 0, 0.05);
+      border: 1px solid rgba(255, 215, 0, 0.08);
+      transition: all 0.3s ease;
+    }
+
+    .fixture-card:hover {
+      transform: scale(1.03);
+      box-shadow: 0 0 18px rgba(255, 215, 0, 0.12);
+      border-color: rgba(255, 215, 0, 0.15);
+    }
+
+    .fixture-card.live {
+      border-color: rgba(239, 68, 68, 0.3);
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.1);
+    }
+
+    .fixture-card.ft {
+      border-color: rgba(34, 197, 94, 0.3);
+      box-shadow: 0 0 20px rgba(34, 197, 94, 0.1);
+    }
+
+    /* Table Container */
+    .table-container {
+      box-shadow: 0 0 18px rgba(255, 215, 0, 0.05);
+      border: 1px solid rgba(255, 215, 0, 0.08);
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* Update indicator */
+    .update-indicator {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(255, 215, 0, 0.9);
+      color: #000;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: all 0.3s ease;
+    }
+
+    .update-indicator.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    /* Status indicator */
+    .status-indicator {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 8px;
+    }
+    
+    .status-live {
+      background-color: #ef4444;
+      animation: pulse 1.5s infinite;
+    }
+    
+    .status-updating {
+      background-color: #f59e0b;
+    }
+    
+    .status-idle {
+      background-color: #10b981;
+    }
+    
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    /* Qualification badges */
+    .qualifies-badge {
+      display: inline-block;
+      background: linear-gradient(45deg, #f59e0b, #eab308);
+      color: black;
+      font-size: 0.7rem;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: 8px;
+      animation: pulse 2s infinite;
+    }
+
+    /* Logo styling */
+    .tournament-logo {
+      max-width: 300px;
+      margin: 0 auto 2rem;
+      display: block;
+      filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.3));
+    }
+
+    /* Footer styling */
+    .footer {
+      margin-top: auto;
+      padding: 2rem 0;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.6);
+      border-top: 1px solid rgba(255, 215, 0, 0.1);
+      width: 100%;
+    }
+
+    /* Main content wrapper */
+    .main-content {
+      width: 100%;
+      max-width: 1200px;
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+
+    /* Navigation */
+    .group-nav {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 2rem;
+      background: rgba(255, 215, 0, 0.05);
+      border-radius: 12px;
+      padding: 0.5rem;
+      border: 1px solid rgba(255, 215, 0, 0.1);
+    }
+
+    .group-nav button {
+      padding: 0.75rem 2rem;
+      margin: 0 0.5rem;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.7);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .group-nav button:hover {
+      background: rgba(255, 215, 0, 0.1);
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .group-nav button.active {
+      background: rgba(255, 215, 0, 0.2);
+      color: #f59e0b;
+      box-shadow: 0 0 15px rgba(255, 215, 0, 0.2);
+    }
+
+    /* Group content */
+    .group-content {
+      display: none;
+    }
+
+    .group-content.active {
+      display: block;
+    }
+
+    /* Match status badges */
+    .match-status {
+      font-size: 0.7rem;
+      font-weight: bold;
+      padding: 4px 8px;
+      border-radius: 12px;
+      margin-left: 8px;
+    }
+
+    .status-live-badge {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      animation: pulse 2s infinite;
+    }
+
+    .status-ft-badge {
+      background: rgba(34, 197, 94, 0.2);
+      color: #22c55e;
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+
+    .status-preview {
+      background: rgba(59, 130, 246, 0.2);
+      color: #3b82f6;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+  </style>
+</head>
+
+<body class="flex flex-col items-center">
+  <!-- Update Indicator -->
+  <div id="update-indicator" class="update-indicator">Updated just now</div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Logo -->
+    <div class="text-center mb-8">
+      <img src="https://i.postimg.cc/ZRHBRmVr/welcome.png" alt="Classic Tournaments" class="tournament-logo">
+    </div>
+
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <h1 class="text-4xl font-bold text-yellow-400 mb-2">Tournament Dashboard</h1>
+      <div class="flex items-center justify-center text-gray-400">
+        <span id="status-indicator" class="status-indicator status-idle"></span>
+        <span id="status-text">Auto-updates active</span>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="group-nav">
+      <button id="group-a-btn" class="active" data-group="a">Group A</button>
+      <button id="group-b-btn" data-group="b">Group B</button>
+    </div>
+
+    <!-- GROUP A CONTENT -->
+    <div id="group-a-content" class="group-content active">
+      <!-- GROUP A TABLE -->
+      <div class="w-full p-6 bg-[#121212] rounded-2xl table-container mb-12">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-yellow-400">Group A Standings</h2>
+          <div class="text-sm text-gray-400">
+            Last updated: <span id="last-updated-time-a">--:--</span>
+            <span id="debug-info-a" class="ml-2 text-xs"></span>
+          </div>
+        </div>
+        <div class="overflow-x-auto scrollbar-thin scrollbar-thumb-yellow-400 scrollbar-track-gray-900">
+          <table class="text-gray-200">
+            <thead>
+              <tr>
+                <th class="text-left px-4 py-2">POS</th>
+                <th class="text-left px-4 py-2">TEAM</th>
+                <th>GP</th>
+                <th>W</th>
+                <th>D</th>
+                <th>L</th>
+                <th>GF</th>
+                <th>GA</th>
+                <th>GD</th>
+                <th>PTS</th>
+              </tr>
+            </thead>
+            <tbody id="standings-body-a" class="divide-y divide-gray-700">
+              <!-- Data will be populated here -->
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-4 text-xs text-gray-400 flex justify-between">
+          <div>
+            <span class="inline-block w-3 h-3 bg-yellow-400/30 rounded mr-1"></span>
+            <span>1st Place - Advances to next stage</span>
+          </div>
+          <div>
+            <span class="inline-block w-3 h-3 bg-yellow-600/30 rounded mr-1"></span>
+            <span>2nd Place - Advances to next stage</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- GROUP A FIXTURES -->
+      <div id="fixture-grid-a" class="fixture-grid pb-8"></div>
+    </div>
+
+    <!-- GROUP B CONTENT -->
+    <div id="group-b-content" class="group-content">
+      <!-- GROUP B TABLE -->
+      <div class="w-full p-6 bg-[#121212] rounded-2xl table-container mb-12">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-yellow-400">Group B Standings</h2>
+          <div class="text-sm text-gray-400">
+            Last updated: <span id="last-updated-time-b">--:--</span>
+            <span id="debug-info-b" class="ml-2 text-xs"></span>
+          </div>
+        </div>
+        <div class="overflow-x-auto scrollbar-thin scrollbar-thumb-yellow-400 scrollbar-track-gray-900">
+          <table class="text-gray-200">
+            <thead>
+              <tr>
+                <th class="text-left px-4 py-2">POS</th>
+                <th class="text-left px-4 py-2">TEAM</th>
+                <th>GP</th>
+                <th>W</th>
+                <th>D</th>
+                <th>L</th>
+                <th>GF</th>
+                <th>GA</th>
+                <th>GD</th>
+                <th>PTS</th>
+              </tr>
+            </thead>
+            <tbody id="standings-body-b" class="divide-y divide-gray-700">
+              <!-- Data will be populated here -->
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-4 text-xs text-gray-400 flex justify-between">
+          <div>
+            <span class="inline-block w-3 h-3 bg-yellow-400/30 rounded mr-1"></span>
+            <span>1st Place - Advances to next stage</span>
+          </div>
+          <div>
+            <span class="inline-block w-3 h-3 bg-yellow-600/30 rounded mr-1"></span>
+            <span>2nd Place - Advances to next stage</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- GROUP B FIXTURES -->
+      <div id="fixture-grid-b" class="fixture-grid pb-8"></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container mx-auto px-4">
+      <p class="text-lg font-semibold text-yellow-400">Classic Tournaments</p>
+      <p class="text-sm mt-2">Professional tournament management since 2023</p>
+    </div>
+  </footer>
+
+  <!-- Controls -->
+  <div class="fixed bottom-4 right-4 flex flex-col space-y-2">
+    <button id="refresh-btn" class="bg-yellow-500 hover:bg-yellow-600 text-black font-bold py-2 px-4 rounded-full shadow-lg transition-all z-50">
+      Refresh Now
+    </button>
+    <button id="toggle-auto" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-full shadow-lg transition-all z-50">
+      Pause Auto-Update
+    </button>
+  </div>
+
+  <script>
+    // Configuration
+    const CONFIG = {
+      sheetId: "1r54owcK-CP-mz-kKQJMvu5x0xKrxaTWnF0bOe8fatH4",
+      sheetName: "8 team tournament",
+      updateInterval: 30000, // 30 seconds
+    };
+
+    // Match schedule with kick-off times
+    const MATCH_SCHEDULE = {
+      'a': [
+        { time: "20:00", index: 0 },
+        { time: "20:00", index: 1 },
+        { time: "20:25", index: 2 },
+        { time: "20:25", index: 3 },
+        { time: "20:50", index: 4 },
+        { time: "20:50", index: 5 }
+      ],
+      'b': [
+        { time: "20:00", index: 0 },
+        { time: "20:00", index: 1 },
+        { time: "20:25", index: 2 },
+        { time: "20:25", index: 3 },
+        { time: "20:50", index: 4 },
+        { time: "20:50", index: 5 }
+      ]
+    };
+
+    // Cache for storing previous data to detect changes
+    let previousData = {
+      groupA: { standings: null, fixtures: null },
+      groupB: { standings: null, fixtures: null }
+    };
+
+    // Auto-update state
+    let autoUpdateEnabled = true;
+    let updateIntervalId = null;
+    let currentGroup = 'a';
+
+    // DOM elements
+    const updateIndicator = document.getElementById("update-indicator");
+    const statusIndicator = document.getElementById("status-indicator");
+    const statusText = document.getElementById("status-text");
+    const refreshBtn = document.getElementById("refresh-btn");
+    const toggleAutoBtn = document.getElementById("toggle-auto");
+    const groupABtn = document.getElementById("group-a-btn");
+    const groupBBtn = document.getElementById("group-b-btn");
+
+    // Show update indicator
+    function showUpdateIndicator() {
+      const now = new Date();
+      const timeString = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      
+      updateIndicator.textContent = `Updated at ${timeString}`;
+      updateIndicator.classList.add('show');
+      
+      setTimeout(() => {
+        updateIndicator.classList.remove('show');
+      }, 3000);
+    }
+
+    // Update status indicator
+    function updateStatus(status) {
+      statusIndicator.className = 'status-indicator';
+      
+      switch(status) {
+        case 'updating':
+          statusIndicator.classList.add('status-updating');
+          statusText.textContent = 'Updating data...';
+          break;
+        case 'idle':
+          statusIndicator.classList.add('status-idle');
+          statusText.textContent = autoUpdateEnabled ? 'Auto-updates active' : 'Auto-updates paused';
+          break;
+        case 'error':
+          statusIndicator.classList.add('status-live');
+          statusText.textContent = 'Connection error';
+          break;
+      }
+    }
+
+    // Switch between groups
+    function switchGroup(group) {
+      currentGroup = group;
+      
+      // Update navigation
+      groupABtn.classList.toggle('active', group === 'a');
+      groupBBtn.classList.toggle('active', group === 'b');
+      
+      // Update content visibility
+      document.getElementById('group-a-content').classList.toggle('active', group === 'a');
+      document.getElementById('group-b-content').classList.toggle('active', group === 'b');
+    }
+
+    // Fetch data from Google Sheets
+    async function fetchSheetRange(sheetId, sheetName, range) {
+      const base = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq`;
+      const url = `${base}?sheet=${encodeURIComponent(sheetName)}&range=${range}&tqx=out:json&t=${Date.now()}`;
+      
+      try {
+        const res = await fetch(url);
+        const text = await res.text();
+        const json = JSON.parse(text.substr(47).slice(0, -2));
+
+        const rows = json.table.rows.map(r =>
+          r.c.map(c => {
+            if (!c || c.v === null) return "";
+            if (typeof c.v === "object" && c.v.f) return c.v.f;
+            return String(c.v);
+          })
+        );
+        return rows;
+      } catch (error) {
+        console.error('Error fetching data:', error);
+        updateStatus('error');
+        return null;
+      }
+    }
+
+    // Check if data has changed
+    function hasDataChanged(newData, group, type) {
+      if (!previousData[group][type]) return true;
+      
+      const prev = JSON.stringify(previousData[group][type]);
+      const current = JSON.stringify(newData);
+      
+      return prev !== current;
+    }
+
+    // Get match status based on time and scores
+    function getMatchStatus(kickoffTime, homeScore, awayScore, matchIndex) {
+      const now = new Date();
+      const [hours, minutes] = kickoffTime.split(':').map(Number);
+      
+      // Create kickoff time for today
+      const kickoff = new Date();
+      kickoff.setHours(hours, minutes, 0, 0);
+      
+      // Match duration (90 minutes + potential extra time)
+      const matchEnd = new Date(kickoff.getTime() + (90 + 15) * 60 * 1000);
+      
+      // Check if scores are entered (not empty and not "0")
+      const hasScores = homeScore !== "" && awayScore !== "" && homeScore !== "0" && awayScore !== "0";
+      
+      if (hasScores) {
+        return 'ft'; // Full Time
+      } else if (now >= kickoff && now <= matchEnd) {
+        return 'live'; // Live match
+      } else if (now > matchEnd) {
+        return 'ft'; // Match should be over but no scores entered yet
+      } else {
+        return 'preview'; // Before kickoff
+      }
+    }
+
+    // Update standings table
+    function updateStandings(standingsData, group) {
+      const standingsBody = document.querySelector(`#standings-body-${group}`);
+      const debugInfo = document.querySelector(`#debug-info-${group}`);
+      const lastUpdatedTime = document.querySelector(`#last-updated-time-${group}`);
+      
+      // Update last updated time
+      const now = new Date();
+      lastUpdatedTime.textContent = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      
+      // Debug info
+      debugInfo.textContent = `Teams: ${standingsData.length}`;
+
+      standingsBody.innerHTML = standingsData.map((row, index) => {
+        // Highlight 1st and 2nd place teams (both qualify)
+        const isFirstPlace = index === 0;
+        const isSecondPlace = index === 1;
+        const qualifies = isFirstPlace || isSecondPlace;
+        
+        let rowClass = 'hover:bg-black/20 transition';
+        let textClass = 'text-gray-200';
+        
+        if (isFirstPlace) {
+          rowClass += ' bg-yellow-400/10';
+          textClass = 'text-yellow-300 font-bold';
+        } else if (isSecondPlace) {
+          rowClass += ' bg-yellow-600/10';
+          textClass = 'text-yellow-400 font-semibold';
+        }
+
+        return `
+          <tr class="${rowClass}">
+            ${row.map((cell, i) => `
+              <td class="px-4 py-2 ${i === 1 ? 'text-left font-semibold' : 'text-center'} ${textClass}">
+                ${cell}
+                ${i === 1 && qualifies ? '<span class="qualifies-badge">QUALIFIES</span>' : ''}
+              </td>`).join("")}
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // Update fixtures grid
+    function updateFixtures(fixturesData, group) {
+      const fixtureGrid = document.querySelector(`#fixture-grid-${group}`);
+
+      fixtureGrid.innerHTML = fixturesData.map((row, i) => {
+        let homeScore = row[0];
+        const homeTeam = row[1];
+        const awayTeam = row[3];
+        let awayScore = row[4];
+        
+        const kickoffTime = MATCH_SCHEDULE[group][i]?.time || "20:00";
+        const matchStatus = getMatchStatus(kickoffTime, homeScore, awayScore, i);
+        
+        // Set scores to 0 if match is live and no scores entered yet
+        if (matchStatus === 'live' && (homeScore === "" || awayScore === "")) {
+          homeScore = "0";
+          awayScore = "0";
+        }
+        
+        // Determine display values
+        const displayHomeScore = homeScore || (matchStatus === 'live' ? "0" : "-");
+        const displayAwayScore = awayScore || (matchStatus === 'live' ? "0" : "-");
+        
+        let statusBadge = '';
+        let cardClass = 'fixture-card';
+        
+        switch(matchStatus) {
+          case 'live':
+            statusBadge = '<span class="match-status status-live-badge">LIVE</span>';
+            cardClass += ' live';
+            break;
+          case 'ft':
+            statusBadge = '<span class="match-status status-ft-badge">FT</span>';
+            cardClass += ' ft';
+            break;
+          case 'preview':
+            statusBadge = '<span class="match-status status-preview">PREVIEW</span>';
+            break;
+        }
+
+        return `
+          <div class="${cardClass}">
+            <div class="flex justify-between items-center mb-4">
+              <div class="flex items-center">
+                <span class="text-xs font-semibold tracking-widest text-yellow-400 bg-black/60 px-2 py-1 rounded">FTO</span>
+                ${statusBadge}
+              </div>
+              <span class="text-xs text-gray-400">Kick-off ${kickoffTime}</span>
+            </div>
+
+            <div class="flex items-center justify-between text-center">
+              <div class="flex flex-col items-center w-1/3">
+                <div class="text-sm font-semibold text-gray-200 truncate">${homeTeam}</div>
+                <div class="text-5xl font-extrabold text-yellow-400 mt-2">${displayHomeScore}</div>
+              </div>
+
+              <div class="text-4xl font-extrabold text-gray-500 mx-3">–</div>
+
+              <div class="flex flex-col items-center w-1/3">
+                <div class="text-sm font-semibold text-gray-200 truncate">${awayTeam}</div>
+                <div class="text-5xl font-extrabold text-yellow-400 mt-2">${displayAwayScore}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Fetch standings for specific group
+    async function fetchGroupStandings(group) {
+      const ranges = {
+        'a': "B12:K16", // Group A standings
+        'b': "B23:K26"  // Group B standings
+      };
+      
+      const data = await fetchSheetRange(CONFIG.sheetId, CONFIG.sheetName, ranges[group]);
+      return data;
+    }
+
+    // Fetch fixtures for specific group
+    async function fetchGroupFixtures(group) {
+      if (group === 'a') {
+        // Group A fixtures - M12:Q17
+        return await fetchSheetRange(CONFIG.sheetId, CONFIG.sheetName, "M12:Q17");
+      } else {
+        // Group B fixtures - M22:Q27
+        return await fetchSheetRange(CONFIG.sheetId, CONFIG.sheetName, "M22:Q27");
+      }
+    }
+
+    // Main function to fetch and update tournament data
+    async function updateTournament() {
+      updateStatus('updating');
+      
+      try {
+        // Update both groups
+        for (const group of ['a', 'b']) {
+          // Update standings
+          const standingsData = await fetchGroupStandings(group);
+          if (standingsData && hasDataChanged(standingsData, `group${group.toUpperCase()}`, 'standings')) {
+            updateStandings(standingsData, group);
+            previousData[`group${group.toUpperCase()}`].standings = standingsData;
+            showUpdateIndicator();
+          }
+
+          // Update fixtures
+          const fixturesData = await fetchGroupFixtures(group);
+          if (fixturesData && hasDataChanged(fixturesData, `group${group.toUpperCase()}`, 'fixtures')) {
+            updateFixtures(fixturesData, group);
+            previousData[`group${group.toUpperCase()}`].fixtures = fixturesData;
+            showUpdateIndicator();
+          }
+        }
+        
+        updateStatus('idle');
+      } catch (error) {
+        console.error('Error updating tournament data:', error);
+        updateStatus('error');
+      }
+    }
+
+    // Toggle auto-update
+    function toggleAutoUpdate() {
+      autoUpdateEnabled = !autoUpdateEnabled;
+      
+      if (autoUpdateEnabled) {
+        updateIntervalId = setInterval(updateTournament, CONFIG.updateInterval);
+        toggleAutoBtn.textContent = 'Pause Auto-Update';
+      } else {
+        clearInterval(updateIntervalId);
+        toggleAutoBtn.textContent = 'Resume Auto-Update';
+      }
+      
+      updateStatus('idle');
+    }
+
+    // Initialize and set up auto-updates
+    async function initTournament() {
+      // Set up event listeners
+      refreshBtn.addEventListener('click', updateTournament);
+      toggleAutoBtn.addEventListener('click', toggleAutoUpdate);
+      groupABtn.addEventListener('click', () => switchGroup('a'));
+      groupBBtn.addEventListener('click', () => switchGroup('b'));
+      
+      // Initial load
+      await updateTournament();
+      
+      // Set up auto-refresh if enabled
+      if (autoUpdateEnabled) {
+        updateIntervalId = setInterval(updateTournament, CONFIG.updateInterval);
+      }
+    }
+
+    // Start the application
+    initTournament();
+  </script>
+</body>
+</html>
